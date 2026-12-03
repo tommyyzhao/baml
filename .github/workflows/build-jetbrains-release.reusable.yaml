@@ -38,7 +38,7 @@ jobs:
   # Prepare environment and build the plugin
   build:
     name: Build
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.properties.outputs.version }}
       changelog: ${{ steps.properties.outputs.changelog }}
@@ -152,7 +152,7 @@ jobs:
   verify:
     name: Verify Marketplace compatibility
     needs: [ build ]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7

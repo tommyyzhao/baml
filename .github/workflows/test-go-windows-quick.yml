@@ -12,8 +12,8 @@ on:
 jobs:
   test-windows-quick:
     name: Quick Windows Test
-    runs-on: blacksmith-4vcpu-windows-2025
-    timeout-minutes: 15
+    runs-on: windows-2025
+    timeout-minutes: 240
 
     steps:
       - name: Checkout code

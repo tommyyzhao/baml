@@ -27,7 +27,7 @@ on:
 jobs:
   test-windows:
     name: Test Windows Rust SDK
-    runs-on: blacksmith-4vcpu-windows-2025
+    runs-on: windows-2025
 
     steps:
       - name: Checkout code
@@ -104,7 +104,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [blacksmith-4vcpu-ubuntu-2404, macos-latest]
+        os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
 
     steps:

@@ -17,8 +17,8 @@ defaults:
 jobs:
   typecheck:
     name: "Typecheck"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:
@@ -96,8 +96,8 @@ jobs:
 
   unit-tests:
     name: "Unit Tests (jsdom)"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:
@@ -165,8 +165,8 @@ jobs:
 
   browser-tests:
     name: "Browser Tests (Playwright)"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     env:
       # The Trunk runner image can be newer than the Ubuntu versions the pinned
       # Playwright knows. Use its supported Ubuntu 24.04 Chromium build.

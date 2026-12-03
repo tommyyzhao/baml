@@ -30,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         _:
-          - runs-on: blacksmith-4vcpu-ubuntu-2204
+          - runs-on: ubuntu-22.04
             setup: |
               env | sort
               curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.13 sh

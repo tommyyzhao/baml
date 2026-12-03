@@ -50,8 +50,8 @@ defaults:
 jobs:
   refresh:
     name: "Refresh baselines from latest canary CI"
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:

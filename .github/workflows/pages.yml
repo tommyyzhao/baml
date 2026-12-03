@@ -110,7 +110,7 @@ jobs:
   quiz:
     name: "Build the quiz"
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:
@@ -207,11 +207,11 @@ jobs:
     # Nothing to publish from a pull request, and the model calls below are
     # not something a fork can ask for.
     if: github.event_name != 'pull_request' && github.repository == 'BoundaryML/baml'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     # A cold run is ~200 sessions, each up to seven model calls plus the
     # subprocess lookups between them, eight sessions at a time. An incremental
     # run is minutes; this bound is for the cold one.
-    timeout-minutes: 120
+    timeout-minutes: 240
     # Holds OPENAI_API_KEY.
     #
     # -prod rather than -dev: the key in -dev was rejected on every one of 199
@@ -219,7 +219,7 @@ jobs:
     environment: boundary-tools-prod
     steps:
       - name: "Checkout"
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -493,7 +493,7 @@ jobs:
       && github.repository == 'BoundaryML/baml'
       && needs.quiz.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 240
     permissions:
       pages: write
       id-token: write

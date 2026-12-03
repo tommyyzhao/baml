@@ -19,7 +19,7 @@ jobs:
   publish:
     name: Verify and publish Rust SDK crates
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 240
     environment: release
     env:
       VERSION: 0.226.2

@@ -28,7 +28,7 @@ env:
 jobs:
   determine_changes:
     name: "Determine changes"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=small..memory=low
+    runs-on: ubuntu-24.04
     outputs:
       # Flag that is raised when any code in baml_language is changed
       code: ${{ steps.check_code.outputs.changed }}
@@ -442,10 +442,10 @@ jobs:
   # Lint checks
   prek:
     name: "Pre-commit Checks"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=large..memory=low
+    runs-on: ubuntu-24.04
     needs: determine_changes
     if: needs.determine_changes.outputs.code == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/canary'
-    timeout-minutes: 20
+    timeout-minutes: 240
     steps:
       - name: "Checkout Branch"
         uses: actions/checkout@v7
@@ -525,10 +525,10 @@ jobs:
 
   release-metadata:
     name: "Release Metadata"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium..memory=low
+    runs-on: ubuntu-24.04
     needs: determine_changes
     if: needs.determine_changes.outputs.code == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/canary'
-    timeout-minutes: 5
+    timeout-minutes: 240
     steps:
       - name: "Checkout"
         uses: actions/checkout@v7
@@ -715,7 +715,7 @@ jobs:
 
   grammar-tests:
     name: "Grammar Tests"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium
+    runs-on: ubuntu-24.04
     needs: determine_changes
     if: needs.determine_changes.outputs.grammar == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/canary'
     steps:
@@ -788,7 +788,7 @@ jobs:
     if: needs.determine_changes.outputs.grammar == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/canary'
     steps:
       - name: "Checkout Branch"
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -842,17 +842,17 @@ jobs:
 
   miri-tests:
     name: "Miri (unsafe code verification)"
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     needs: determine_changes
     # TEMPORARILY DISABLED: miri tests timing out at 25 minutes, blocking CI/CD
     # TODO: Re-enable once miri test performance is addressed
     if: false # needs.determine_changes.outputs.unsafe == 'true'
-    timeout-minutes: 25
+    timeout-minutes: 240
     env:
       MIRI_TOOLCHAIN: nightly-2026-10-29
     steps:
       - name: "Checkout"
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -873,10 +873,10 @@ jobs:
 
   proto-sync:
     name: "proto generated files sync"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium
+    runs-on: ubuntu-24.04
     needs: determine_changes
     if: needs.determine_changes.outputs.proto == 'true'
-    timeout-minutes: 20
+    timeout-minutes: 240
     steps:
       - name: "Checkout"
         uses: actions/checkout@v7
@@ -1018,10 +1018,10 @@ jobs:
 
   sdk_parity_check:
     name: "SDK parity lint"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium..memory=low
+    runs-on: ubuntu-24.04
     needs: determine_changes
     if: needs.determine_changes.outputs.sdk_tests == 'true'
-    timeout-minutes: 15
+    timeout-minutes: 240
     steps:
       - name: "Checkout Branch"
         uses: actions/checkout@v7
@@ -1093,7 +1093,7 @@ jobs:
   # Configure "CI - BAML Language / CI Failure Alert" as a required status check.
   ci-failure-alert:
     name: "CI-v2 Failure Alert"
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     needs:
       - prek
       - release-metadata
@@ -1221,7 +1221,7 @@ jobs:
           echo "ref=$release_ref" >> "$GITHUB_OUTPUT"
           echo "Release workflow ref: $release_ref ($ref_sha)"
 
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v7
         with:
           # HEAD^ is all the canary-cut check below needs. canary is
           # squash-merge-only with linear history required, so every push is a

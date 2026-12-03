@@ -14,9 +14,6 @@
 name: GitHub Actions nightly check
 
 on:
-  schedule:
-    # 11:37 UTC, after the nightly release (07:07 or 08:07 UTC) has finished.
-    - cron: "37 11 * * *"
   workflow_dispatch:
 
 permissions:
@@ -42,7 +39,7 @@ jobs:
         (needs.test.result == 'failure' || needs.test.result == 'cancelled')
       }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 240
     environment: infisical-github-baml-language-release
     permissions:
       actions: read

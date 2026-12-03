@@ -38,8 +38,8 @@ env:
 jobs:
   snapshot-tests:
     name: "Compiler and documentation tests"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=xlarge
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:

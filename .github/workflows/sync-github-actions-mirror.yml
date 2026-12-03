@@ -34,7 +34,7 @@ name: Sync GitHub Actions mirror
 
 on:
   push:
-    branches: [canary]
+    branches: [upstream-only/canary]  # port: never fires on a fork
     paths:
       - "LICENSE"
       - "packaging/github-actions/**"

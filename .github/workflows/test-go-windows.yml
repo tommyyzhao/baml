@@ -18,7 +18,7 @@ on:
 jobs:
   test-windows:
     name: Test Windows Go Client
-    runs-on: blacksmith-4vcpu-windows-2025
+    runs-on: windows-2025
 
     steps:
       - name: Checkout code
@@ -88,7 +88,7 @@ jobs:
     strategy:
       fail-fast: false  # Don't cancel other jobs if one fails
       matrix:
-        os: [blacksmith-4vcpu-ubuntu-2404, macos-latest]
+        os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -162,7 +162,7 @@ jobs:
 
   cross-compile-test:
     name: Test Cross-Compilation
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout code

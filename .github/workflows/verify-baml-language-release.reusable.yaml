@@ -17,6 +17,13 @@ on:
         description: "Validated C# product matrix from the release preflight"
         type: string
         required: true
+      csharp_fixtures_prepared:
+        description: >-
+          The caller already uploaded csharp-verification-fixtures in this run
+          (its early prepare-only call succeeded); skip re-preparing them.
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -113,6 +120,7 @@ jobs:
       release_plan_json: ${{ inputs.release_plan_json }}
       source_sha: ${{ inputs.source_sha }}
       platform_matrix_json: ${{ inputs.csharp_platform_matrix_json }}
+      run_prepare: ${{ !inputs.csharp_fixtures_prepared }}
 
   verify-rust-sdk:
     name: Verify Rust SDK

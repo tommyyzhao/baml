@@ -49,14 +49,6 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: release-plan
-      - uses: actions/download-artifact@v8
-        with:
-          name: baml-vscode-vsix
-          path: vsix
-      - uses: actions/download-artifact@v8
-        with:
-          name: baml-playground-dist
-          path: playground-dist
       - name: Stamp version
         run: scripts/baml-language-version stamp --plan release-plan.json
       - name: Setup Rust
@@ -110,37 +102,36 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Build CLI and pack host
         run: ${CARGO} build --manifest-path baml_language/Cargo.toml --release --bin baml-cli --bin baml-pack-host --target "${{ matrix.target }}"
-      - name: Archive layout smoke
+      # Compilation only. The caller's `package-toolchain` job adds the VSIX,
+      # playground, LICENSE and VERSION once the VSIX build finishes, and
+      # replaces this artifact with the published archive under the same name,
+      # so the cargo builds never wait for the VSIX.
+      - name: Stage binaries for packaging
         env:
           TARGET: ${{ matrix.target }}
-          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          mkdir -p staging/bin staging/assets
           suffix=""
           if [[ "$TARGET" == *windows-msvc ]]; then suffix=".exe"; fi
-          cp "baml_language/target/$TARGET/release/baml-cli$suffix" "staging/bin/baml-cli$suffix"
-          cp "baml_language/target/$TARGET/release/baml-pack-host$suffix" "staging/bin/baml-pack-host$suffix"
-          vsix="$(find vsix -maxdepth 1 -name '*.vsix' -print -quit)"
-          test -n "$vsix"
-          cp "$vsix" staging/assets/baml-vscode.vsix
-          mkdir -p staging/assets/playground
-          cp -R playground-dist/. staging/assets/playground/
-          if test -f "staging/bin/baml$suffix"; then
-            exit 1
+          mkdir -p bins/bin
+          cp "baml_language/target/$TARGET/release/baml-cli$suffix" "bins/bin/baml-cli$suffix"
+          cp "baml_language/target/$TARGET/release/baml-pack-host$suffix" "bins/bin/baml-pack-host$suffix"
+          # x86_64 macOS is cross-built on arm64 macOS: prove each binary is a
+          # single slice of the target's architecture.
+          if [[ "$TARGET" == *-apple-darwin ]]; then
+            arch="${TARGET%%-*}"
+            if [[ "$arch" == aarch64 ]]; then arch=arm64; fi
+            for bin in bins/bin/*; do
+              test "$(lipo -archs "$bin")" = "$arch"
+            done
           fi
-          test -f staging/assets/baml-vscode.vsix
-          test -f staging/assets/playground/index.html
-          test -f staging/assets/playground/assets/index.js
-          test -f staging/assets/playground/assets/index.css
-          cp LICENSE staging/LICENSE
-          echo "$VERSION" > staging/VERSION
-          if [[ "$TARGET" == *windows-msvc ]]; then
-            (cd staging && 7z a "../baml-language-$VERSION-$TARGET.zip" .)
-          else
-            tar -C staging -czf "baml-language-$VERSION-$TARGET.tar.gz" .
-          fi
+          # upload-artifact drops Unix modes; the tar keeps the executable bits.
+          tar -C bins -cf baml-toolchain-bins.tar bin
       - uses: actions/upload-artifact@v7
         with:
+          # Intermediate content under the final name: no new artifact family.
+          # Every `toolchain-*` consumer must need `package-toolchain`.
           name: toolchain-${{ matrix.target }}
-          path: baml-language-${{ inputs.version }}-${{ matrix.target }}.*
+          path: baml-toolchain-bins.tar
+          if-no-files-found: error
+          overwrite: true

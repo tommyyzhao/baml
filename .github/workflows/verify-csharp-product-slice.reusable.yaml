@@ -15,6 +15,19 @@ on:
         description: "Validated C# product matrix from the early release preflight"
         type: string
         required: true
+      run_prepare:
+        description: >-
+          Build the source-only verification fixtures (needs no build
+          artifacts). The release runs this early, in parallel with the builds,
+          and passes false here afterwards when that early run succeeded.
+        type: boolean
+        default: true
+        required: false
+      run_verify:
+        description: "Run the package consumers (need csharp-product-package and the fixtures)"
+        type: boolean
+        default: true
+        required: false
 
 permissions:
   contents: read
@@ -26,6 +39,7 @@ defaults:
 jobs:
   prepare:
     name: Prepare C# verification fixtures
+    if: ${{ inputs.run_prepare }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -119,6 +133,9 @@ jobs:
 
   abi-probe:
     needs: [prepare]
+    # Fixtures come from this call's `prepare`, or from the caller's earlier
+    # prepare-only call of this workflow in the same run (run_prepare: false).
+    if: ${{ !cancelled() && inputs.run_verify && (needs.prepare.result == 'success' || (!inputs.run_prepare && needs.prepare.result == 'skipped')) }}
     name: Verify packaged C# ABI prefix and ownership lifetimes
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -176,6 +193,9 @@ jobs:
 
   native-consumer:
     needs: [prepare]
+    # Fixtures come from this call's `prepare`, or from the caller's earlier
+    # prepare-only call of this workflow in the same run (run_prepare: false).
+    if: ${{ !cancelled() && inputs.run_verify && (needs.prepare.result == 'success' || (!inputs.run_prepare && needs.prepare.result == 'skipped')) }}
     name: Product consumer ${{ matrix.rid }}
     strategy:
       fail-fast: false

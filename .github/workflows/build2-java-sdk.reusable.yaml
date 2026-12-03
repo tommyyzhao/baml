@@ -16,7 +16,10 @@ name: BAML SDK Release - Build Java
 #
 # Per target the cdylib is built NATIVELY (each target's `runner` is native-arch,
 # like the toolchain matrix), so `cargo build --target <triple>` needs no cross C
-# toolchain except musl, which builds inside `cross` containers (like
+# toolchain, except: x86_64 macOS, cross-built on an arm64 macOS runner (Xcode's
+# clang/ld link both Apple architectures, as for the cffi x86_64-apple-darwin
+# build; the Intel runner took a median 28 min vs 6 min for arm64 in the 5
+# releases before this change), and musl, which builds inside `cross` containers (like
 # build2-bridge-cffi — the container carries the full musl toolchain). `bridge_java` is the JVM
 # analog of `bridge_cffi`: it loads into the user's JVM, so it is built
 # `--release` (`panic = "unwind"` workspace-wide) — an engine panic must
@@ -181,6 +184,12 @@ jobs:
             export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C target-feature=-crt-static"
           fi
           "${CARGO:-cargo}" build -p bridge_java --release --target "$TARGET"
+          # A cross-built Apple slice must be exactly the target's architecture.
+          if [[ "$TARGET" == *-apple-darwin ]]; then
+            arch="${TARGET%%-*}"
+            if [[ "$arch" == aarch64 ]]; then arch=arm64; fi
+            test "$(lipo -archs "target/$TARGET/release/libbridge_java.dylib")" = "$arch"
+          fi
 
       - name: Package natives-<platform> jar
         working-directory: baml_language/sdks/java/baml_bridge

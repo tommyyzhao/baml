@@ -13,6 +13,13 @@
 #         aarch64-apple-ios-sim x86_64-apple-ios
 #       Always builds with --release (panic=unwind workspace-wide).
 #
+#   sdks/swift/scripts/build-xcframework.sh --slice <target>
+#   sdks/swift/scripts/build-xcframework.sh --assemble <dir>
+#       The --all release path split for parallel CI: --slice builds one of
+#       the five targets exactly as --all does; --assemble takes the five
+#       <dir>/<target>/libbridge_swift.a outputs and runs the same
+#       lipo/bitcode-strip/xcodebuild steps as --all.
+#
 # The xcframework bundles the static lib together with
 # Sources/CBamlBridge/include/{baml_cffi.h, module.modulemap}, so the
 # binary target vends the `CBamlBridge` module directly. baml_cffi.h is
@@ -20,6 +27,10 @@
 # it is re-synced from there on every build so the copy cannot drift.
 set -euo pipefail
 
+# --assemble's directory is relative to the caller's cwd, not sdks/swift.
+if [[ "${1:-}" == --assemble && -n "${2:-}" ]]; then
+    ASSEMBLE_DIR="$(cd "$2" && pwd)"
+fi
 cd "$(dirname "$0")/.."  # sdks/swift
 SWIFT_SDK_DIR="$(pwd)"
 WORKSPACE_ROOT="$(cd ../.. && pwd)"
@@ -38,8 +49,28 @@ MODE="${1:---host-only}"
 PROFILE_FLAG=""
 PROFILE_DIR="debug"
 
+APPLE_TARGETS=(aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios
+    aarch64-apple-ios-sim x86_64-apple-ios)
+# --assemble reads prebuilt slices from here instead of the cargo target dir.
+LIB_ROOT=""
+
 lib_for_target() {
-    echo "$WORKSPACE_ROOT/target/$1/$PROFILE_DIR/libbridge_swift.a"
+    if [[ -n "$LIB_ROOT" ]]; then
+        echo "$LIB_ROOT/$1/libbridge_swift.a"
+    else
+        echo "$WORKSPACE_ROOT/target/$1/$PROFILE_DIR/libbridge_swift.a"
+    fi
+}
+
+release_env() {
+    PROFILE_FLAG="--release"
+    PROFILE_DIR="release"
+    # Deployment targets must match Package.swift's platform minimums
+    # (.macOS(.v13) / .iOS(.v16)) — without these, cargo stamps objects
+    # with the host OS version and every consumer link warns
+    # "was built for newer macOS version than being linked".
+    export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
+    export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-16.0}"
 }
 
 build_target() {
@@ -68,24 +99,36 @@ case "$MODE" in
     build_target "$HOST_TARGET"
     LIB_ARGS+=(-library "$(lib_for_target "$HOST_TARGET")" -headers "$INCLUDE_DIR")
     ;;
---all)
-    PROFILE_FLAG="--release"
-    PROFILE_DIR="release"
-    # Deployment targets must match Package.swift's platform minimums
-    # (.macOS(.v13) / .iOS(.v16)) — without these, cargo stamps objects
-    # with the host OS version and every consumer link warns
-    # "was built for newer macOS version than being linked".
-    export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
-    export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-16.0}"
-    # Self-provision cross targets for the PINNED toolchain (adding them
-    # to the default toolchain does nothing — rust-toolchain.toml wins).
-    (cd "$WORKSPACE_ROOT" && rustup target add \
-        aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios \
-        aarch64-apple-ios-sim x86_64-apple-ios)
-    for t in aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios \
-             aarch64-apple-ios-sim x86_64-apple-ios; do
-        build_target "$t"
-    done
+--slice)
+    TARGET="${2:?--slice requires a target}"
+    [[ " ${APPLE_TARGETS[*]} " == *" $TARGET "* ]] || {
+        echo "error: --slice target must be one of: ${APPLE_TARGETS[*]}" >&2
+        exit 1
+    }
+    release_env
+    (cd "$WORKSPACE_ROOT" && rustup target add "$TARGET")
+    build_target "$TARGET"
+    echo "built $(lib_for_target "$TARGET")"
+    exit 0
+    ;;
+--all | --assemble)
+    release_env
+    if [[ "$MODE" == --assemble ]]; then
+        LIB_ROOT="${ASSEMBLE_DIR:?--assemble requires a directory}"
+        for t in "${APPLE_TARGETS[@]}"; do
+            [ -f "$(lib_for_target "$t")" ] || {
+                echo "error: missing slice $(lib_for_target "$t")" >&2
+                exit 1
+            }
+        done
+    else
+        # Self-provision cross targets for the PINNED toolchain (adding them
+        # to the default toolchain does nothing — rust-toolchain.toml wins).
+        (cd "$WORKSPACE_ROOT" && rustup target add "${APPLE_TARGETS[@]}")
+        for t in "${APPLE_TARGETS[@]}"; do
+            build_target "$t"
+        done
+    fi
     lipo -create \
         "$(lib_for_target aarch64-apple-darwin)" \
         "$(lib_for_target x86_64-apple-darwin)" \
@@ -116,7 +159,7 @@ case "$MODE" in
     )
     ;;
 *)
-    echo "usage: $0 [--host-only [--release] | --all]" >&2
+    echo "usage: $0 [--host-only [--release] | --all | --slice <target> | --assemble <dir>]" >&2
     exit 1
     ;;
 esac

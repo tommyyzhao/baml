@@ -332,9 +332,12 @@ jobs:
           echo "csharp=$csharp" >> "$GITHUB_OUTPUT"
           jq . <<<"$csharp"
 
+  # Compiles baml-cli + baml-pack-host per target. It deliberately does not
+  # wait for the VSIX (~12 min): `package-toolchain` below assembles the
+  # published archives once both exist.
   build-toolchain:
     name: Build BAML toolchain
-    needs: [plan, build-vsix, build-matrix]
+    needs: [plan, build-matrix]
     uses: ./.github/workflows/build2-toolchain.reusable.yaml
     permissions:
       contents: read
@@ -342,6 +345,96 @@ jobs:
       source_sha: ${{ needs.plan.outputs.source_sha }}
       version: ${{ needs.plan.outputs.version }}
       toolchain_matrix_json: ${{ needs.build-matrix.outputs.toolchain }}
+
+  # Packages each target's published `baml-language-<version>-<target>` archive
+  # (bin/, assets/baml-vscode.vsix, assets/playground/, LICENSE, VERSION) and
+  # replaces the compile-stage `toolchain-<target>` artifact under the same
+  # name. Every `toolchain-*` consumer needs this job, not build-toolchain.
+  package-toolchain:
+    name: Package toolchain (${{ matrix.target }})
+    needs: [plan, build-matrix, build-toolchain, build-vsix]
+    # The target's own build runner family keeps the archiver identical to the
+    # single-job layout (bsdtar on macOS, GNU tar on Linux, 7z on Windows). No
+    # container: nothing is compiled or executed here.
+    # ponytail: costs one extra short job per target; an ubuntu-only packager
+    # (python tarfile/zipfile) would be cheaper but changes archive bytes.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.build-matrix.outputs.toolchain) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          persist-credentials: false
+          sparse-checkout: /LICENSE
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: toolchain-${{ matrix.target }}
+          path: compiled
+      - uses: actions/download-artifact@v8
+        with:
+          name: baml-vscode-vsix
+          path: vsix
+      - uses: actions/download-artifact@v8
+        with:
+          name: baml-playground-dist
+          path: playground-dist
+      - name: Archive layout smoke
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p staging/bin staging/assets
+          suffix=""
+          if [[ "$TARGET" == *windows-msvc ]]; then suffix=".exe"; fi
+          if test -f compiled/baml-toolchain-bins.tar; then
+            tar -C staging -xf compiled/baml-toolchain-bins.tar
+          else
+            # A re-run after this job already replaced the artifact: take the
+            # binaries back out of the archive it published.
+            mkdir -p unpacked
+            if [[ "$TARGET" == *windows-msvc ]]; then
+              7z x -ounpacked "compiled/baml-language-$VERSION-$TARGET.zip"
+            else
+              tar -C unpacked -xzf "compiled/baml-language-$VERSION-$TARGET.tar.gz"
+            fi
+            cp -p "unpacked/bin/baml-cli$suffix" "unpacked/bin/baml-pack-host$suffix" staging/bin/
+          fi
+          test -f "staging/bin/baml-cli$suffix"
+          test -f "staging/bin/baml-pack-host$suffix"
+          if [[ "$TARGET" != *windows-msvc ]]; then
+            test -x staging/bin/baml-cli
+            test -x staging/bin/baml-pack-host
+          fi
+          vsix="$(find vsix -maxdepth 1 -name '*.vsix' -print -quit)"
+          test -n "$vsix"
+          cp "$vsix" staging/assets/baml-vscode.vsix
+          mkdir -p staging/assets/playground
+          cp -R playground-dist/. staging/assets/playground/
+          if test -f "staging/bin/baml$suffix"; then
+            exit 1
+          fi
+          test -f staging/assets/baml-vscode.vsix
+          test -f staging/assets/playground/index.html
+          test -f staging/assets/playground/assets/index.js
+          test -f staging/assets/playground/assets/index.css
+          cp LICENSE staging/LICENSE
+          echo "$VERSION" > staging/VERSION
+          if [[ "$TARGET" == *windows-msvc ]]; then
+            (cd staging && 7z a "../baml-language-$VERSION-$TARGET.zip" .)
+          else
+            tar -C staging -czf "baml-language-$VERSION-$TARGET.tar.gz" .
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: toolchain-${{ matrix.target }}
+          path: baml-language-${{ needs.plan.outputs.version }}-${{ matrix.target }}.*
+          if-no-files-found: error
+          overwrite: true
 
   build-vsix:
     name: Build platform-neutral VSIX
@@ -405,7 +498,7 @@ jobs:
   # Every channel packs and tests the canonical BAML wrapper before publishing.
   build-baml-wrapper:
     name: Pack published BAML wrapper
-    needs: [plan, build-toolchain]
+    needs: [plan, package-toolchain]
     uses: ./.github/workflows/build2-baml-wrapper.reusable.yaml
     secrets:
       BAML_WRAPPER_BOUNDARY_API_KEY: ${{ secrets.BAML_WRAPPER_BOUNDARY_API_KEY }}
@@ -516,10 +609,22 @@ jobs:
           path: ${{ runner.temp }}/go-sdk-mirror
           if-no-files-found: error
 
-  build-swift-sdk:
-    name: Build Swift SDK (XCFramework + mirror)
+  # The five Apple slices are independent release cargo builds (each 8-12 min).
+  # Built in parallel and assembled by build-swift-sdk, instead of 5 builds in
+  # one ~42 min job that became the release's longest build.
+  build-swift-slices:
+    name: Build Swift slice (${{ matrix.target }})
     needs: [plan]
     runs-on: macos-15
+    strategy:
+      fail-fast: true
+      matrix:
+        target:
+          - aarch64-apple-darwin
+          - x86_64-apple-darwin
+          - aarch64-apple-ios
+          - aarch64-apple-ios-sim
+          - x86_64-apple-ios
     steps:
       - uses: actions/checkout@v7
         with:
@@ -533,11 +638,55 @@ jobs:
       - name: Install Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
         working-directory: baml_language
-      - name: Build XCFramework (all 5 Apple slices, bitcode-stripped)
-        # build-xcframework.sh --all self-provisions the pinned toolchain's
-        # Apple targets + deployment-target pins. No `swift` invocation on
-        # this path, so the runner's Swift version is irrelevant here.
-        run: baml_language/sdks/swift/scripts/build-xcframework.sh --all
+      - name: Build one XCFramework slice (release, as --all builds it)
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          baml_language/sdks/swift/scripts/build-xcframework.sh --slice "$TARGET"
+          mkdir -p "swift-slice/$TARGET"
+          cp "baml_language/target/$TARGET/release/libbridge_swift.a" "swift-slice/$TARGET/"
+      - uses: actions/upload-artifact@v7
+        with:
+          # Intermediate: build-swift-sdk deletes these after assembling.
+          name: swift-slice-${{ matrix.target }}
+          path: swift-slice
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  build-swift-sdk:
+    name: Build Swift SDK (XCFramework + mirror)
+    needs: [plan, build-swift-slices]
+    runs-on: macos-15
+    permissions:
+      contents: read
+      # Deletes the intermediate swift-slice-* artifacts once assembled, so the
+      # all-builds gate and the verifiers do not download ~1.6 GB of slices.
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-plan
+      - name: Stamp version
+        run: scripts/baml-language-version stamp --plan release-plan.json
+      - name: Install Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+        working-directory: baml_language
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: swift-slice-*
+          path: swift-slices
+          merge-multiple: true
+      - name: Assemble XCFramework (all 5 Apple slices, bitcode-stripped)
+        # Same lipo / llvm-objcopy / xcodebuild steps as --all, over the
+        # slices built above. No `swift` invocation on this path, so the
+        # runner's Swift version is irrelevant here.
+        run: baml_language/sdks/swift/scripts/build-xcframework.sh --assemble swift-slices
       - name: Zip + checksum (SwiftPM checksum == sha256 of the zip)
         id: pack
         env:
@@ -574,6 +723,20 @@ jobs:
           name: swift-sdk-mirror
           path: ${{ runner.temp }}/swift-sdk-mirror
           if-no-files-found: error
+      - name: Delete the intermediate slice artifacts
+        # Hygiene only (keeps ~1.6 GB of slices out of every later
+        # all-artifact download); the gate classifies them if they remain.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ids="$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | startswith("swift-slice-")) | .id')"
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          done
 
   build-csharp-sdk:
     name: Assemble C# SDK product package
@@ -601,6 +764,7 @@ jobs:
     needs:
       - plan
       - build-toolchain
+      - package-toolchain
       - build-vsix
       - build-baml-wrapper
       - wrapper-tests
@@ -2429,9 +2593,26 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # The C# verification fixtures depend only on the source and the release plan,
+  # so they are prepared while the builds run instead of after publishing.
+  # Verification still never gates publishing: no publisher or gate needs this
+  # job, and verify-release re-prepares the fixtures itself if it failed.
+  prepare-csharp-verification:
+    name: Prepare C# verification
+    needs: [plan, build-matrix]
+    uses: ./.github/workflows/verify-csharp-product-slice.reusable.yaml
+    permissions:
+      contents: read
+    with:
+      release_plan_json: ${{ needs.plan.outputs.release_plan_json }}
+      source_sha: ${{ needs.plan.outputs.source_sha }}
+      platform_matrix_json: ${{ needs.build-matrix.outputs.csharp }}
+      run_prepare: true
+      run_verify: false
+
   verify-release:
     name: Verify release artifacts
-    needs: [plan, build-matrix, all-builds, publish-pkg-channel, dry-run-summary]
+    needs: [plan, build-matrix, all-builds, publish-pkg-channel, dry-run-summary, prepare-csharp-verification]
     # Production and dry-run completion are mutually exclusive. Explicitly
     # allow the skipped branch, while requiring the active branch to succeed.
     if: ${{ !cancelled() && needs.all-builds.result == 'success' && (needs.publish-pkg-channel.result == 'success' || needs.dry-run-summary.result == 'success') }}
@@ -2442,6 +2623,7 @@ jobs:
       release_plan_json: ${{ needs.plan.outputs.release_plan_json }}
       source_sha: ${{ needs.plan.outputs.source_sha }}
       csharp_platform_matrix_json: ${{ needs.build-matrix.outputs.csharp }}
+      csharp_fixtures_prepared: ${{ needs.prepare-csharp-verification.result == 'success' }}
 
   notify-slack:
     name: Notify Slack
@@ -2449,6 +2631,7 @@ jobs:
       - plan
       - build-matrix
       - build-toolchain
+      - package-toolchain
       - build-vsix
       - build-python-sdk
       - build-nodejs-sdk
@@ -2475,6 +2658,7 @@ jobs:
       - publish-winget
       - dry-run-artifacts
       - dry-run-summary
+      - build-swift-slices
       - build-swift-sdk
       - build-csharp-sdk
       - publish-csharp-sdk
@@ -2483,6 +2667,7 @@ jobs:
       - publish-pkg-channel
       - publish-developer-docs
       - smoke-swift-release
+      - prepare-csharp-verification
       - verify-release
     # Use the dispatch input so a failure in plan itself is still reportable.
     # This job must run after failed dependencies. Every production release result notifies Slack, including successful nightlies.

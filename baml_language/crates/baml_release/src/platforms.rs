@@ -61,6 +61,11 @@ pub struct Artifacts {
 pub struct ToolchainArtifact {
     /// GitHub Actions runner label (distinct from the target's `os` family).
     pub runner: String,
+    /// Runner that EXECUTES this target's binaries, when `runner` only
+    /// cross-compiles them (x86_64 macOS is built on arm64). Defaults to
+    /// `runner`.
+    #[serde(default)]
+    pub verify_runner: Option<String>,
     /// Native job container used for the entire build.
     #[serde(default)]
     pub container: Option<String>,
@@ -113,9 +118,9 @@ pub struct JavaArtifact {
     /// bare `<os>-<arch>` token today; the `-musl` jars are for explicit-
     /// classifier consumers and are experimental).
     pub platform: String,
-    /// GitHub Actions runner label (native-arch, distinct from the `os` family):
-    /// the cdylib is built natively per target so `cargo build --target` needs
-    /// no cross C toolchain except the musl linker (`setup-musl-cross`).
+    /// GitHub Actions runner label (distinct from the `os` family). The cdylib
+    /// is built natively per target, except x86_64 macOS (cross-built on arm64
+    /// macOS, whose Xcode links both architectures) and musl (`cross`).
     pub runner: String,
     /// Built best-effort: a build failure must not block the release.
     #[serde(default)]
@@ -244,6 +249,26 @@ mod tests {
             "cross_iamge": "misspelled-image"
         }"#;
         assert!(serde_json::from_str::<ToolchainArtifact>(json).is_err());
+    }
+
+    /// x86_64 macOS binaries are cross-built on arm64 runners, which cannot
+    /// execute them (no Rosetta guarantee). Whatever runs them must be Intel.
+    #[test]
+    fn x86_64_macos_toolchain_executes_on_intel() {
+        for t in platforms().targets {
+            let Some(toolchain) = &t.artifacts.toolchain else {
+                continue;
+            };
+            if t.triple != "x86_64-apple-darwin" {
+                continue;
+            }
+            let executes_on = toolchain.verify_runner.as_ref().unwrap_or(&toolchain.runner);
+            assert!(
+                executes_on.contains("intel"),
+                "{}: toolchain executes on {executes_on}, not an Intel runner",
+                t.triple
+            );
+        }
     }
 
     #[test]

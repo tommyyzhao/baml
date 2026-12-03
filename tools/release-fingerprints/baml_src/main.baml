@@ -81,6 +81,13 @@ function families() -> Family[] {
             name: "swift-xcframework",
             expectation: Fingerprinted { unpack: ["*.xcframework.zip"], binaries: ["**/*.xcframework/**/*.a"] },
         },
+        // Per-slice inputs of swift-xcframework. build-swift-sdk deletes them
+        // after assembling, so they are usually absent; Unfingerprinted so
+        // their absence is not a failure.
+        Family {
+            name: "swift-slice-",
+            expectation: Unfingerprinted { why: "inputs of swift-xcframework, which is checked" },
+        },
         Family {
             name: "web-sdk-dist",
             expectation: Fingerprinted { unpack: [], binaries: ["**/bridge_web_core_bg.wasm"] },
@@ -138,6 +145,7 @@ function families() -> Family[] {
             name: "dry-run-release-files",
             expectation: Unfingerprinted { why: "release metadata" },
         },
+        // Prepared in parallel with the builds, so usually present at the gate.
         Family {
             name: "csharp-verification-fixtures",
             expectation: Unfingerprinted { why: "post-release verification inputs" },

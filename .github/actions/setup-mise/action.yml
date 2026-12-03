@@ -95,3 +95,13 @@ runs:
       run: |
         echo "disabling MISE_TASK_RUN_AUTO_INSTALL, all CI workflows must explicitly install the mise deps they use"
         echo "MISE_TASK_RUN_AUTO_INSTALL=false" >> "$GITHUB_ENV"
+
+    # port: the R2 compile cache is unavailable on a fork; back sccache with the GitHub Actions cache.
+    - name: "port: sccache on the GitHub Actions cache"
+      if: ${{ inputs.install_args == '' || contains(inputs.install_args, 'sccache') }}
+      uses: actions/github-script@v9
+      with:
+        script: |
+          for (const k of ['ACTIONS_RESULTS_URL', 'ACTIONS_RUNTIME_TOKEN', 'ACTIONS_CACHE_URL']) core.exportVariable(k, process.env[k] || '');
+          core.exportVariable('ACTIONS_CACHE_SERVICE_V2', 'on');
+          core.exportVariable('SCCACHE_GHA_ENABLED', 'on');

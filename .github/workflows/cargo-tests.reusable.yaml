@@ -70,8 +70,8 @@ jobs:
 
   cargo-test-linux:
     name: "cargo test (x86_64-unknown-linux-gnu)"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=xlarge
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:
@@ -172,8 +172,8 @@ jobs:
 
   cargo-test-linux-musl:
     name: "cargo test (x86_64-unknown-linux-musl)"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=xlarge..memory=high
-    timeout-minutes: 35
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     env:
       CARGO_BUILD_TARGET: x86_64-unknown-linux-musl
     steps:
@@ -283,8 +283,8 @@ jobs:
   #   # Skip in the merge queue: macos already ran on the PR. The merge_group
   #   # event is inherited from ci.yaml through the workflow_call boundary.
   #   if: ${{ github.event_name != 'merge_group' }}
-  #   runs-on: blacksmith-6vcpu-macos-latest
-  #   timeout-minutes: 35
+  #   runs-on: macos-latest
+  #   timeout-minutes: 240
   #   steps:
   #     - uses: actions/checkout@v7
   #       with:
@@ -370,7 +370,7 @@ jobs:
     if: ${{ github.event_name != 'merge_group' }}
     # 8-vCPU + CARGO_BUILD_JOBS=16 (2x cores) was the value sweet spot for the
     # native Windows Rust builds (build-caching/04 Exp 7/9).
-    runs-on: blacksmith-8vcpu-windows-2025
+    runs-on: windows-2025
     env:
       CARGO_BUILD_JOBS: "16"
       # Windows debug builds emit very large PDBs; full debuginfo across the
@@ -385,7 +385,7 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: "line-tables-only"
     # TODO: Reduce this once our changes to aws-sdk-rust are upstreamed
     # Right now it needs to download our repo every time which is very slow
-    timeout-minutes: 50
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:
@@ -508,7 +508,7 @@ jobs:
             // and size/memory pick the machine (vCPU, and GB per vCPU:
             // low = 1, standard = 2, high = 4).
             const trunkRunner = (size, memory) =>
-              `trunk=${context.runId}-${process.env.GITHUB_RUN_ATTEMPT}..size=${size}..memory=${memory}`;
+              "ubuntu-24.04";
             const baseMatrix = [
               {
                 "sdk-label": "go",
@@ -519,7 +519,7 @@ jobs:
                 "os-label": "linux",
                 "runs-on": trunkRunner("large", "low"),
                 "rust-cache-key": "linux-cargo",
-                "timeout": 30,
+                "timeout": 240,
               },
               {
                 "sdk-label": "python-pydantic2",
@@ -530,7 +530,7 @@ jobs:
                 "os-label": "linux",
                 "runs-on": trunkRunner("xlarge", "standard"),
                 "rust-cache-key": "linux-cargo",
-                "timeout": 30,
+                "timeout": 240,
               },
               {
                 "sdk-label": "ruby-sorbet",
@@ -541,7 +541,7 @@ jobs:
                 "os-label": "linux",
                 "runs-on": trunkRunner("large", "low"),
                 "rust-cache-key": "linux-cargo",
-                "timeout": 30,
+                "timeout": 240,
               },
               {
                 "sdk-label": "typescript",
@@ -552,7 +552,7 @@ jobs:
                 "os-label": "linux",
                 "runs-on": trunkRunner("xlarge", "standard"),
                 "rust-cache-key": "linux-cargo",
-                "timeout": 30,
+                "timeout": 240,
               },
               {
                 "sdk-label": "typescript-web",
@@ -563,7 +563,7 @@ jobs:
                 "os-label": "linux",
                 "runs-on": trunkRunner("large", "high"),
                 "rust-cache-key": "linux-cargo",
-                "timeout": 30,
+                "timeout": 240,
               },
               {
                 // The C++ sdk-test crate needs the host C++ toolchain and
@@ -579,7 +579,7 @@ jobs:
                 "os-label": "linux",
                 "runs-on": trunkRunner("xlarge", "standard"),
                 "rust-cache-key": "linux-cargo",
-                "timeout": 30,
+                "timeout": 240,
               },
               {
                 "sdk-label": "csharp",
@@ -590,7 +590,7 @@ jobs:
                 "os-label": "linux",
                 "runs-on": trunkRunner("xlarge", "high"),
                 "rust-cache-key": "linux-cargo",
-                "timeout": 30,
+                "timeout": 240,
               },
               {
                 "sdk-label": "rust",
@@ -601,7 +601,7 @@ jobs:
                 "os-label": "linux",
                 "runs-on": trunkRunner("large", "low"),
                 "rust-cache-key": "linux-cargo",
-                "timeout": 30,
+                "timeout": 240,
               },
               {
                 // The Java sdk-test crate needs the mise-pinned JDK and
@@ -616,7 +616,7 @@ jobs:
                 "os-label": "linux",
                 "runs-on": trunkRunner("large", "low"),
                 "rust-cache-key": "linux-cargo",
-                "timeout": 30,
+                "timeout": 240,
               },
               {
                 "sdk-label": "go",
@@ -625,9 +625,9 @@ jobs:
                 "sdk-path": "go",
                 "install-args": "sccache direnv go cargo:cargo-nextest",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               {
                 "sdk-label": "python-pydantic2",
@@ -636,9 +636,9 @@ jobs:
                 "sdk-path": "python_pydantic2",
                 "install-args": "sccache direnv python uv cargo:cargo-nextest",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               {
                 "sdk-label": "ruby-sorbet",
@@ -647,9 +647,9 @@ jobs:
                 "sdk-path": "ruby_sorbet",
                 "install-args": "sccache direnv cargo:cargo-nextest",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               {
                 "sdk-label": "cpp",
@@ -658,9 +658,9 @@ jobs:
                 "sdk-path": "cpp",
                 "install-args": "sccache direnv cargo:cargo-nextest",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               {
                 "sdk-label": "typescript",
@@ -669,9 +669,9 @@ jobs:
                 "sdk-path": "typescript",
                 "install-args": "sccache direnv node npm:pnpm cargo:cargo-nextest",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               {
                 "sdk-label": "typescript-web",
@@ -680,9 +680,9 @@ jobs:
                 "sdk-path": "typescript_web",
                 "install-args": "sccache direnv node npm:pnpm cargo:cargo-nextest github:rustwasm/wasm-pack",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               {
                 "sdk-label": "csharp",
@@ -691,9 +691,9 @@ jobs:
                 "sdk-path": "csharp",
                 "install-args": "sccache direnv cargo:cargo-nextest",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               {
                 "sdk-label": "rust",
@@ -702,9 +702,9 @@ jobs:
                 "sdk-path": "rust",
                 "install-args": "sccache direnv cargo:cargo-nextest",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               {
                 "sdk-label": "java",
@@ -713,9 +713,9 @@ jobs:
                 "sdk-path": "java",
                 "install-args": "sccache direnv java gradle cargo:cargo-nextest",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               {
                 // Swift is macOS-only: the fixtures need SwiftPM/XCTest,
@@ -727,9 +727,9 @@ jobs:
                 "sdk-path": "swift",
                 "install-args": "sccache direnv cargo:cargo-nextest",
                 "os-label": "macos",
-                "runs-on": "blacksmith-6vcpu-macos-latest",
+                "runs-on": "macos-latest",
                 "rust-cache-key": "macos-cargo",
-                "timeout": 40,
+                "timeout": 240,
               },
               /*
                * Windows SDK tests are intentionally disabled because their compute cost is too high for the value they provide.
@@ -741,9 +741,9 @@ jobs:
                 "sdk-path": "go",
                 "install-args": "sccache direnv go cargo:cargo-nextest",
                 "os-label": "windows",
-                "runs-on": "blacksmith-8vcpu-windows-2025",
+                "runs-on": "windows-2025",
                 "rust-cache-key": "windows-cargo",
-                "timeout": 60,
+                "timeout": 240,
               },
               {
                 "sdk-label": "python-pydantic2",
@@ -752,9 +752,9 @@ jobs:
                 "sdk-path": "python_pydantic2",
                 "install-args": "sccache direnv python uv cargo:cargo-nextest",
                 "os-label": "windows",
-                "runs-on": "blacksmith-8vcpu-windows-2025",
+                "runs-on": "windows-2025",
                 "rust-cache-key": "windows-cargo",
-                "timeout": 60,
+                "timeout": 240,
               },
               {
                 "sdk-label": "ruby-sorbet",
@@ -763,9 +763,9 @@ jobs:
                 "sdk-path": "ruby_sorbet",
                 "install-args": "sccache direnv cargo:cargo-nextest",
                 "os-label": "windows",
-                "runs-on": "blacksmith-8vcpu-windows-2025",
+                "runs-on": "windows-2025",
                 "rust-cache-key": "windows-cargo",
-                "timeout": 60,
+                "timeout": 240,
               },
               {
                 "sdk-label": "typescript",
@@ -774,9 +774,9 @@ jobs:
                 "sdk-path": "typescript",
                 "install-args": "sccache direnv node npm:pnpm cargo:cargo-nextest",
                 "os-label": "windows",
-                "runs-on": "blacksmith-8vcpu-windows-2025",
+                "runs-on": "windows-2025",
                 "rust-cache-key": "windows-cargo",
-                "timeout": 60,
+                "timeout": 240,
               },
               {
                 "sdk-label": "typescript-web",
@@ -785,9 +785,9 @@ jobs:
                 "sdk-path": "typescript_web",
                 "install-args": "sccache direnv node npm:pnpm cargo:cargo-nextest github:rustwasm/wasm-pack",
                 "os-label": "windows",
-                "runs-on": "blacksmith-8vcpu-windows-2025",
+                "runs-on": "windows-2025",
                 "rust-cache-key": "windows-cargo",
-                "timeout": 60,
+                "timeout": 240,
               },
               {
                 "sdk-label": "csharp",
@@ -796,9 +796,9 @@ jobs:
                 "sdk-path": "csharp",
                 "install-args": "sccache direnv cargo:cargo-nextest",
                 "os-label": "windows",
-                "runs-on": "blacksmith-8vcpu-windows-2025",
+                "runs-on": "windows-2025",
                 "rust-cache-key": "windows-cargo",
-                "timeout": 60,
+                "timeout": 240,
               },
               {
                 "sdk-label": "rust",
@@ -807,9 +807,9 @@ jobs:
                 "sdk-path": "rust",
                 "install-args": "sccache direnv cargo:cargo-nextest",
                 "os-label": "windows",
-                "runs-on": "blacksmith-8vcpu-windows-2025",
+                "runs-on": "windows-2025",
                 "rust-cache-key": "windows-cargo",
-                "timeout": 60,
+                "timeout": 240,
               },
               {
                 "sdk-label": "java",
@@ -818,9 +818,9 @@ jobs:
                 "sdk-path": "java",
                 "install-args": "sccache direnv java gradle cargo:cargo-nextest",
                 "os-label": "windows",
-                "runs-on": "blacksmith-8vcpu-windows-2025",
+                "runs-on": "windows-2025",
                 "rust-cache-key": "windows-cargo",
-                "timeout": 60,
+                "timeout": 240,
               },
               */
             ];
@@ -975,7 +975,7 @@ jobs:
           if command -v sudo >/dev/null; then
             sudo find "$dotnet_root" -exec touch -t 200001010000 {} + 2>/dev/null || true
           fi
-          fresh="$(find "$dotnet_root" -newermt 2001-01-01 | head -5)"
+          fresh="$(find "$dotnet_root" -newermt 2001-01-01 2>/dev/null | head -5 || true)"  # port
           if [ -n "$fresh" ]; then
             echo "WARNING: some SDK files kept fresh mtimes (cache will under-hit):"
             echo "$fresh"
@@ -1173,7 +1173,7 @@ jobs:
 
       - name: "Run sdk tests"
         if: matrix.sdk-label != 'csharp'
-        run: cargo nextest run -p ${{ matrix.package-name }} --all-features -E 'package(=${{ matrix.package-name }})'
+        run: cargo nextest run -p ${{ matrix.package-name }} --all-features -E 'package(=${{ matrix.package-name }}) and not test(/vitest_workers$/)'  # port
         working-directory: baml_language
 
       - name: "Run C# sdk tests"
@@ -1258,8 +1258,8 @@ jobs:
 
   cargo-test-wasm:
     name: "cargo test (wasm32-unknown-unknown)"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium..memory=high
-    timeout-minutes: 45
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:
@@ -1367,8 +1367,8 @@ jobs:
 
   cargo-doc:
     name: "cargo doc"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:

@@ -18,16 +18,6 @@ name: Nightly BAML Language Release
 # Everything else is loud: this workflow failing is the signal that the nightly
 # channel has stopped advancing.
 on:
-  schedule:
-    # GitHub cron is UTC-only and does not honor DST, so midnight in Seattle is
-    # 07:00 UTC under PDT and 08:00 UTC under PST. Both entries fire every day
-    # and the local-clock gate below drops whichever one is not local midnight,
-    # so exactly one survives year-round -- including on the DST transition days
-    # themselves, where the surviving entry swaps over. Minute 7 rather than 0
-    # because GitHub delays scheduled runs most at the top of the hour, and a
-    # delay past 01:00 local forfeits the night.
-    - cron: "7 7 * * *"
-    - cron: "7 8 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -59,7 +49,7 @@ jobs:
     # registries (and its token could not dispatch this anyway).
     if: ${{ github.repository == 'BoundaryML/baml' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 240
     outputs:
       source_sha: ${{ steps.select.outputs.sha }}
     env:
@@ -274,7 +264,7 @@ jobs:
     # legitimately skips from each paying for a checkout and a `uv` install.
     if: ${{ always() && github.repository == 'BoundaryML/baml' && needs.dispatch-nightly.result == 'failure' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 240
     environment: infisical-github-baml-language-release
     permissions:
       actions: read

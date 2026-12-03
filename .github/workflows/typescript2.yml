@@ -26,11 +26,11 @@ permissions:
 jobs:
   biome:
     name: Biome
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     steps:
       - name: Checkout
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           # History for the diff, no historical file contents (blobless).

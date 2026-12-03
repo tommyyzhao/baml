@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   rust-coverage:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     # Don't fail the PR if coverage fails
     continue-on-error: true
     steps:

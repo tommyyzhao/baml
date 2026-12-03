@@ -30,7 +30,7 @@ jobs:
           # - platform: x64-mingw32
           # - platform: x86-mingw-ucrt
 
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     name: ${{ matrix._.platform }}
     defaults:
       run:

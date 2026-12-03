@@ -17,8 +17,8 @@ defaults:
 jobs:
   webview:
     name: "Typecheck, unit and browser tests"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     env:
       # The Trunk runner image can be newer than the Ubuntu versions the pinned
       # Playwright knows. Use its supported Ubuntu 24.04 Chromium build.

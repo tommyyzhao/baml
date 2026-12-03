@@ -95,3 +95,23 @@ runs:
       run: |
         echo "disabling MISE_TASK_RUN_AUTO_INSTALL, all CI workflows must explicitly install the mise deps they use"
         echo "MISE_TASK_RUN_AUTO_INSTALL=false" >> "$GITHUB_ENV"
+
+    # port: the R2 compile cache is unavailable on a fork; back sccache with the GitHub Actions cache.
+    - name: "port: sccache on the GitHub Actions cache"
+      if: ${{ inputs.install_args == '' || contains(inputs.install_args, 'sccache') }}
+      uses: actions/github-script@v9
+      with:
+        script: |
+          for (const k of ['ACTIONS_RESULTS_URL', 'ACTIONS_RUNTIME_TOKEN', 'ACTIONS_CACHE_URL']) core.exportVariable(k, process.env[k] || '');
+          core.exportVariable('ACTIONS_CACHE_SERVICE_V2', 'on');
+          core.exportVariable('SCCACHE_GHA_ENABLED', 'on');
+
+    - name: "port: free disk on a hosted Linux runner"
+      if: ${{ runner.os == 'Linux' }}
+      shell: bash
+      run: |
+        df -h / | tail -1
+        # Hosted runners lack the owners' disk: full debug info on the Linux test builds fills ~110 GB.
+        echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
+        echo "CARGO_PROFILE_TEST_DEBUG=line-tables-only" >> "$GITHUB_ENV"
+        sudo nohup sh -c 'rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/lib/google-cloud-sdk /usr/share/miniconda /opt/az /usr/local/julia*; docker image prune -af' >/dev/null 2>&1 &

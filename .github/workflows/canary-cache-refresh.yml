@@ -4,11 +4,6 @@ name: Canary cache refresh
 # explanation at the top of cargo-tests.reusable.yaml.
 
 on:
-  schedule:
-    # 13:00 UTC = 5am PST / 6am PDT. GHA cron is UTC-only and does
-    # not honor DST, so the local hour shifts by one across the
-    # spring/fall transitions.
-    - cron: '0 13 * * *'
   # Hand-trigger for testing the purge + repopulate flow without
   # waiting for the daily cron.
   workflow_dispatch: {}
@@ -21,7 +16,7 @@ jobs:
   purge:
     name: "purge canary rust caches"
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 240
     steps:
       - name: "Delete rust-cache entries on canary"
         env:

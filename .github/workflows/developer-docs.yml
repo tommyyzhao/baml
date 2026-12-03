@@ -53,6 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           can_use_secrets=true
+          if [[ "${REPOSITORY:-BoundaryML/baml}" != "BoundaryML/baml" ]]; then can_use_secrets=false; fi  # port
           if [[ "$EVENT_NAME" == "pull_request" ]] && \
              { [[ "$HEAD_REPOSITORY" != "$REPOSITORY" ]] || [[ "$ACTOR" == "dependabot[bot]" ]]; }; then
             can_use_secrets=false
@@ -89,7 +90,7 @@ jobs:
     needs: determine-changes
     if: needs.determine-changes.outputs.should-run == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -115,7 +116,7 @@ jobs:
     needs: determine-changes
     if: needs.determine-changes.outputs.should-run == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -135,7 +136,7 @@ jobs:
     needs: determine-changes
     if: needs.determine-changes.outputs.should-run == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 240
     services:
       postgres:
         image: postgres:17-alpine
@@ -170,7 +171,7 @@ jobs:
       needs.determine-changes.outputs.should-run == 'true' &&
       needs.determine-changes.outputs.can-use-secrets == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 240
     env:
       GENERATED_CONTENT_VERSION: ${{ vars.DEVELOPER_DOCS_GENERATED_CONTENT_VERSION || 'latest' }}
       VERCEL_ENV: preview

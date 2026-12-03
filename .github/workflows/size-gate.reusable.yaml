@@ -29,8 +29,8 @@ env:
 jobs:
   size-gate-linux:
     name: "measure-baml-size (linux)"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
@@ -123,8 +123,8 @@ jobs:
   # Temporarily disabled: only Linux and WASM size measurements run in CI.
   # size-gate-macos:
   #   name: "measure-baml-size (macos)"
-  #   runs-on: blacksmith-6vcpu-macos-latest
-  #   timeout-minutes: 20
+  #   runs-on: macos-latest
+  #   timeout-minutes: 240
   #   continue-on-error: true
   #   steps:
   #     - uses: actions/checkout@v7
@@ -209,10 +209,10 @@ jobs:
 
   # size-gate-windows:
   #   name: "measure-baml-size (windows)"
-  #   runs-on: blacksmith-8vcpu-windows-2025
+  #   runs-on: windows-2025
   #   # TODO: Reduce this once our changes to aws-sdk-rust are upstreamed
   #   # Right now it needs to download our repo every time which is very slow
-  #   timeout-minutes: 45
+  #   timeout-minutes: 240
   #   continue-on-error: true
   #   env:
   #     CARGO_BUILD_JOBS: "16"
@@ -317,8 +317,8 @@ jobs:
 
   size-gate-wasm:
     name: "measure-baml-size (wasm)"
-    runs-on: trunk=${{ github.run_id }}-${{ github.run_attempt }}..size=medium..memory=high
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
@@ -402,7 +402,7 @@ jobs:
 
   size-gate-report:
     name: "report-baml-size"
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     # Reporting/setup failures must not turn size measurements into a CI gate.
     continue-on-error: true
     if: ${{ always() && !cancelled() }}

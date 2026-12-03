@@ -6,12 +6,6 @@ on:
       - '.github/workflows/oncall.yml'
       - 'tools/bctl'
       - 'tools/bctl_src/**'
-  schedule:
-    # Thursday 4pm Pacific: announce Friday's incoming oncaller so they can
-    # prep the release PR ahead of time. The notify job also schedules Slack
-    # reminders for Friday 9am and 12pm Pacific (see bctl oncall notify).
-    - cron: '0 16 * * 4'
-      timezone: America/Los_Angeles
   workflow_dispatch:
     inputs:
       action:

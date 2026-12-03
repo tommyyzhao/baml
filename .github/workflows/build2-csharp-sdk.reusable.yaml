@@ -23,7 +23,7 @@ jobs:
   package:
     name: Assemble one provenance-bound package
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:

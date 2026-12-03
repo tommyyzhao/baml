@@ -25,7 +25,7 @@ jobs:
     name: Publish and smoke C# NuGet
     runs-on: ubuntu-24.04
     environment: boundary-tools-prod
-    timeout-minutes: 30
+    timeout-minutes: 240
     permissions:
       contents: read
       id-token: write

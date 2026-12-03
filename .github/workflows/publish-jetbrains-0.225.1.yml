@@ -46,7 +46,7 @@ jobs:
   publish:
     name: Build, verify, and submit to Marketplace
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 240
     environment: release
     env:
       PLUGIN_ID: com.boundaryml.jetbrains_ext

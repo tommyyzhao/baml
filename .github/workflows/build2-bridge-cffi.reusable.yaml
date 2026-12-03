@@ -195,6 +195,7 @@ jobs:
           rust_sysroot="$(rustc --print sysroot)"
           cargo_bin="$(command -v cargo)"
           cargo_root="$(cd "$(dirname "$cargo_bin")/.." && pwd -P)"
+          if [[ "$TARGET" == *-apple-darwin && -n "${CARGO_HOME:-}" ]]; then cargo_root="$CARGO_HOME"; fi  # port
           export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }\
           --remap-path-prefix=$source_root=baml-source \
           --remap-path-prefix=$rust_sysroot=rust-toolchain \

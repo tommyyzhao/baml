@@ -24,7 +24,7 @@ env:
 
 jobs:
   determine-version:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       version_string: ${{ steps.set-version.outputs.version }}
       is_release: ${{ steps.set-version.outputs.is_release }}
@@ -165,7 +165,7 @@ jobs:
 
   all-builds:
     name: Assert all builds passed
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     needs:
       - determine-version
       - build-python-release

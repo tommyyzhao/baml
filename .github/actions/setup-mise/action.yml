@@ -111,4 +111,4 @@ runs:
       shell: bash
       run: |
         df -h / | tail -1
-        sudo nohup rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/lib/google-cloud-sdk /usr/share/miniconda /opt/az >/dev/null 2>&1 &
+        sudo nohup sh -c 'rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/lib/google-cloud-sdk /usr/share/miniconda /opt/az /usr/local/julia*; docker image prune -af' >/dev/null 2>&1 &

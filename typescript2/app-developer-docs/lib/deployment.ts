@@ -9,3 +9,4 @@ export function robotsDisallowEntireSite(robots: string): boolean {
     .split(/\r?\n/)
     .some((line) => line.trim().toLowerCase() === 'disallow: /');
 }
+// lab trial a31f92ea5e46

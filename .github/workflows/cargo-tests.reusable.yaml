@@ -492,17 +492,19 @@ jobs:
       # dedicated `sdk-tests` matrix below. Skip both here — at the cargo
       # level (`--exclude`), not a nextest `-E` filter, so their test binaries
       # (the heaviest links, and on Windows the largest PDBs) aren't built.
+      # One build for both nextest runs below: the targets `cargo test` builds
+      # by default (lib, bins, examples, tests) plus every bin executable, so
+      # the baml-pack-host binary the CLI e2e tests spawn is built here too.
+      # Both runs select the same packages and features, so neither
+      # recompiles. (The separate `cargo build -p baml_cli -p baml_pack_host`
+      # that used to follow resolved a narrower feature set and rebuilt ~145
+      # crates, about 160 s.)
       - name: "Build tests with --timings"
-        run: cargo test --no-run --all-features --timings --workspace --exclude baml_tests --exclude "sdk_test_*" --exclude baml_bridge
+        run: cargo build --lib --bins --tests --examples --all-features --timings --workspace --exclude baml_tests --exclude "sdk_test_*" --exclude baml_bridge
         working-directory: baml_language
 
       - name: "Preserve workspace Cargo timings"
         run: mv target/cargo-timings/cargo-timing.html cargo-timing-test-windows.html
-        working-directory: baml_language
-
-      - name: "Build CLI binary e2e tests and pack host (windows)"
-        # Both nextest runs reuse this host instead of building it in test processes.
-        run: cargo build -p baml_cli -p baml_pack_host --bins --test pack_e2e --test exit_code_e2e --test telemetry_recording_e2e --all-features
         working-directory: baml_language
 
       - name: "Run tests"
@@ -512,7 +514,7 @@ jobs:
           BAML_PACK_HOST_PREBUILT: "1"
 
       - name: "Run CLI binary e2e tests (windows)"
-        run: cargo nextest run -p baml_cli -p baml_pack_host --test pack_e2e --test exit_code_e2e --test telemetry_recording_e2e --all-features -E "$WINDOWS_CLI_E2E_FILTER"
+        run: cargo nextest run --all-features --workspace --exclude baml_tests --exclude "sdk_test_*" --exclude baml_bridge -E "$WINDOWS_CLI_E2E_FILTER"
         working-directory: baml_language
         env:
           BAML_PACK_HOST_PREBUILT: "1"

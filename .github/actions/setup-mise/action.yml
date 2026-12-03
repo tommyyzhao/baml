@@ -105,3 +105,10 @@ runs:
           for (const k of ['ACTIONS_RESULTS_URL', 'ACTIONS_RUNTIME_TOKEN', 'ACTIONS_CACHE_URL']) core.exportVariable(k, process.env[k] || '');
           core.exportVariable('ACTIONS_CACHE_SERVICE_V2', 'on');
           core.exportVariable('SCCACHE_GHA_ENABLED', 'on');
+
+    - name: "port: free disk on a hosted Linux runner"
+      if: ${{ runner.os == 'Linux' }}
+      shell: bash
+      run: |
+        df -h / | tail -1
+        sudo nohup rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/lib/google-cloud-sdk /usr/share/miniconda /opt/az >/dev/null 2>&1 &

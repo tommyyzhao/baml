@@ -35,3 +35,5 @@ there before submitting, and format with:
 ```bash
 cargo fmt -- --config imports_granularity="Crate" --config group_imports="StdExternalCrate"
 ```
+
+<!-- lab trial 7a8ec57c1605 -->

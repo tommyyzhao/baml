@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           can_use_secrets=true
-          if [[ "$REPOSITORY" != "BoundaryML/baml" ]]; then can_use_secrets=false; fi  # port
+          if [[ "${REPOSITORY:-BoundaryML/baml}" != "BoundaryML/baml" ]]; then can_use_secrets=false; fi  # port
           if [[ "$EVENT_NAME" == "pull_request" ]] && \
              { [[ "$HEAD_REPOSITORY" != "$REPOSITORY" ]] || [[ "$ACTOR" == "dependabot[bot]" ]]; }; then
             can_use_secrets=false

@@ -262,7 +262,10 @@ mod tests {
             if t.triple != "x86_64-apple-darwin" {
                 continue;
             }
-            let executes_on = toolchain.verify_runner.as_ref().unwrap_or(&toolchain.runner);
+            let executes_on = toolchain
+                .verify_runner
+                .as_ref()
+                .unwrap_or(&toolchain.runner);
             assert!(
                 executes_on.contains("intel"),
                 "{}: toolchain executes on {executes_on}, not an Intel runner",

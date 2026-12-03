@@ -28,10 +28,11 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then t=x86_64-pc-windows-msvc; f=sccache-v$v-$t.tar.gz; else t=x86_64-unknown-linux-musl; f=sccache-v$v-$t.tar.gz; fi
           curl -sSfL "https://github.com/mozilla/sccache/releases/download/v$v/$f" | tar xz
           echo "$PWD/sccache-v$v-$t" >> "$GITHUB_PATH"
+          exe="$PWD/sccache-v$v-$t/sccache"; [ "$RUNNER_OS" = Windows ] && exe="$(cygpath -m "$exe").exe"
+          echo "RUSTC_WRAPPER=$exe" >> "$GITHUB_ENV"
       - name: build a small crate twice through sccache
         shell: bash
         env:
-          RUSTC_WRAPPER: sccache
           SCCACHE_LOG: debug
           SCCACHE_ERROR_LOG: ${{ runner.temp }}/sccache.log
           SCCACHE_GHA_VERSION: probe-${{ github.run_id }}

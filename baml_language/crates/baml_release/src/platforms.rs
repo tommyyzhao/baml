@@ -62,7 +62,7 @@ pub struct ToolchainArtifact {
     /// GitHub Actions runner label (distinct from the target's `os` family).
     pub runner: String,
     /// Runner that EXECUTES this target's binaries, when `runner` only
-    /// cross-compiles them (x86_64 macOS is built on arm64). Defaults to
+    /// cross-compiles them (`x86_64` macOS is built on arm64). Defaults to
     /// `runner`.
     #[serde(default)]
     pub verify_runner: Option<String>,
@@ -119,7 +119,7 @@ pub struct JavaArtifact {
     /// classifier consumers and are experimental).
     pub platform: String,
     /// GitHub Actions runner label (distinct from the `os` family). The cdylib
-    /// is built natively per target, except x86_64 macOS (cross-built on arm64
+    /// is built natively per target, except `x86_64` macOS (cross-built on arm64
     /// macOS, whose Xcode links both architectures) and musl (`cross`).
     pub runner: String,
     /// Built best-effort: a build failure must not block the release.
@@ -251,7 +251,7 @@ mod tests {
         assert!(serde_json::from_str::<ToolchainArtifact>(json).is_err());
     }
 
-    /// x86_64 macOS binaries are cross-built on arm64 runners, which cannot
+    /// `x86_64` macOS binaries are cross-built on arm64 runners, which cannot
     /// execute them (no Rosetta guarantee). Whatever runs them must be Intel.
     #[test]
     fn x86_64_macos_toolchain_executes_on_intel() {

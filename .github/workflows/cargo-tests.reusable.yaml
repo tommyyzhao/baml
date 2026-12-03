@@ -1049,7 +1049,7 @@ jobs:
           if command -v sudo >/dev/null; then
             sudo find "$dotnet_root" -exec touch -t 200001010000 {} + 2>/dev/null || true
           fi
-          fresh="$(find "$dotnet_root" -newermt 2001-01-01 | head -5)"
+          fresh="$(find "$dotnet_root" -newermt 2001-01-01 2>/dev/null | head -5 || true)"  # port
           if [ -n "$fresh" ]; then
             echo "WARNING: some SDK files kept fresh mtimes (cache will under-hit):"
             echo "$fresh"

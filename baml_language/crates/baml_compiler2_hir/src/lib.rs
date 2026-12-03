@@ -279,3 +279,4 @@ pub fn scope_bindings_query<'db>(
 pub fn file_env_var_refs(db: &dyn Db, file: SourceFile) -> &[baml_compiler2_ast::EnvVarRef] {
     &file_semantic_index(db, file).env_var_refs
 }
+// lab trial ca7ec882d96b

@@ -1,0 +1,29 @@
+# Lab only: prints the hardware and free disk of each hosted runner image. Not part of either arm.
+name: lab probe
+on:
+  push:
+    branches: [lab/probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-22.04, ubuntu-latest, ubuntu-24.04-arm, windows-2025, windows-2022, windows-11-arm, macos-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - shell: bash
+        run: |
+          echo "cpus=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "$NUMBER_OF_PROCESSORS")"
+          (free -g 2>/dev/null || sysctl -n hw.memsize 2>/dev/null || wmic ComputerSystem get TotalPhysicalMemory 2>/dev/null || true)
+          df -h 2>/dev/null | grep -vE 'tmpfs|loop|udev|devfs|map ' || true
+          (lsblk 2>/dev/null | grep -v loop) || true
+          if [ "$RUNNER_OS" = Linux ]; then
+            mountpoint /mnt || true
+            sudo du -sh /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/lib/google-cloud-sdk /usr/share/miniconda /opt/az /usr/share/dotnet /usr/lib/jvm /usr/local/julia* /opt/microsoft /opt/google /usr/lib/firefox /usr/local/share/chromium /var/lib/docker 2>/dev/null || true
+            s=$(date +%s.%N); sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/lib/google-cloud-sdk /usr/share/miniconda /opt/az; e=$(date +%s.%N)
+            echo "rm seconds: $(echo "$e - $s" | bc)"; df -h / | tail -1
+          fi
+          rustc --version; cargo --version; command -v cargo; echo "CARGO_HOME=${CARGO_HOME:-unset}"; docker --version 2>/dev/null || true

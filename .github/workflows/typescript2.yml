@@ -37,9 +37,6 @@ jobs:
           filter: blob:none
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: ./.github/actions/setup-node2
-
       - name: Run Biome on changed files
         env:
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
@@ -50,5 +47,8 @@ jobs:
           if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
             base=HEAD^
           fi
-          pnpm format:ci --since="$base" --reporter=github
+          # Only Biome is needed, not the workspace's 2,174 packages: run the
+          # exact version package.json pins, with the flags of `pnpm format:ci`.
+          version="$(jq -r '.devDependencies["@biomejs/biome"]' package.json)"
+          npx --yes "@biomejs/biome@${version}" ci --changed --no-errors-on-unmatched --since="$base" --reporter=github
         working-directory: typescript2

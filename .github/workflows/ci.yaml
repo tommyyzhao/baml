@@ -650,6 +650,29 @@ jobs:
       BAML_SCCACHE_R2_ACCESS_KEY_ID: ${{ secrets.BAML_SCCACHE_R2_ACCESS_KEY_ID }}
       BAML_SCCACHE_R2_SECRET_ACCESS_KEY: ${{ secrets.BAML_SCCACHE_R2_SECRET_ACCESS_KEY }}
 
+  # Merges the per-job cargo timings and sccache stats into one artifact each.
+  # Diagnostics only, so it sits outside the required gate: the verdict no
+  # longer waits for it, and one runner does both merges instead of two.
+  cargo-diagnostics:
+    name: "Cargo diagnostics (merged)"
+    needs: cargo-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Merge cargo timings artifacts"
+        continue-on-error: true
+        uses: actions/upload-artifact/merge@v7
+        with:
+          name: cargo-timings
+          pattern: cargo-timings-*
+          delete-merged: true
+      - name: "Merge sccache stats artifacts"
+        continue-on-error: true
+        uses: actions/upload-artifact/merge@v7
+        with:
+          name: sccache-stats
+          pattern: sccache-stats-*
+          delete-merged: true
+
   documentation-snippets:
     name: "Documentation examples"
     needs: determine_changes

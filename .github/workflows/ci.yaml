@@ -65,6 +65,10 @@ jobs:
           # target/ tree. Keep the untracked build output so cargo reuses it.
           clean: false
           fetch-depth: 0
+          # History for the diff, no historical file contents (blobless).
+          filter: blob:none
+          # Change detection reads only git objects, never the working tree.
+          sparse-checkout: .github
           persist-credentials: false
 
       # baml_artifact's build script tracks HEAD and refs/heads/canary. The
@@ -537,6 +541,8 @@ jobs:
           # target/ tree. Keep the untracked build output so cargo reuses it.
           clean: false
           fetch-depth: 0
+          # History for the diff, no historical file contents (blobless).
+          filter: blob:none
           persist-credentials: false
 
       # baml_artifact's build script tracks HEAD and refs/heads/canary. The
@@ -1033,6 +1039,8 @@ jobs:
           # target/ tree. Keep the untracked build output so cargo reuses it.
           clean: false
           fetch-depth: 0
+          # History for the diff, no historical file contents (blobless).
+          filter: blob:none
           persist-credentials: false
 
       # baml_artifact's build script tracks HEAD and refs/heads/canary. The

@@ -49,6 +49,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          # History for the diff, no historical file contents (blobless).
+          filter: blob:none
+          # Change detection reads only git objects, never the working tree.
+          sparse-checkout: .github
           persist-credentials: false
 
       - name: Determine merge base

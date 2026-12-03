@@ -41,7 +41,6 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           enable-cache: false
-          enable-cross: false
           skip-protoc: true
 
       - name: Stamp and validate the frozen release contract

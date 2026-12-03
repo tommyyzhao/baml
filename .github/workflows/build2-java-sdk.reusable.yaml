@@ -145,7 +145,6 @@ jobs:
           workspace: baml_language
           prefix-key: v5-rust-baml-java-${{ matrix._.target }}
           cache-on-failure: true
-          enable-cross: false
           skip-protoc: true
 
       - name: Setup cross (musl targets)

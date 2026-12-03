@@ -10,10 +10,6 @@ inputs:
     description: "Enable WASM support (adds the wasm32-unknown-unknown target and a prebuilt wasm-pack)"
     required: false
     default: "false"
-  enable-cross:
-    description: "Enable cross-rs for cross-compilation"
-    required: false
-    default: "true"
   targets:
     description: "Additional Rust targets to install (space-separated)"
     required: false
@@ -109,10 +105,6 @@ runs:
       with:
         install_args: "github:rustwasm/wasm-pack"
 
-    - name: Install cross-rs
-      if: inputs.enable-cross == 'true'
-      run: cargo install cross --git https://github.com/cross-rs/cross --rev d5a5ead7397be7d49db1b12ed1a6f3583d42fb98 --locked
-      shell: bash
 
     - name: Install Protoc
       if: inputs.skip-protoc != 'true'

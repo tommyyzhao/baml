@@ -54,7 +54,6 @@ jobs:
           workspace: baml_language
           targets: ${{ env.TARGET }}
           enable-cache: false
-          enable-cross: false
       - name: Install CI cache tools
         uses: ./.github/actions/setup-mise
         with:

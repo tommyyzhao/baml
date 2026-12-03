@@ -365,7 +365,6 @@ jobs:
           prefix-key: v5-rust-baml-vsix-wasm
           cache-on-failure: true
           enable-wasm: true
-          enable-cross: false
           skip-protoc: true
       - run: pnpm --dir typescript2 run vscode:package
       - name: Normalize VSIX asset name

@@ -571,9 +571,12 @@ jobs:
       - name: "Test release contracts and workflow graph"
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
 
+      # uv is one small binary. The shared mise cache this used to restore is
+      # 1.7 GB and took ~66 s to look up, download and unpack.
       - name: "Install release notification test tools"
         uses: ./.github/actions/setup-mise
         with:
+          cache: "false"
           install_args: uv
 
       - name: "Test release notifications"

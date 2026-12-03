@@ -429,9 +429,6 @@ jobs:
       # Drop to "0" if this is still too tight.
       CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
       CARGO_PROFILE_TEST_DEBUG: "line-tables-only"
-      WINDOWS_CLI_E2E_FILTER: >-
-        binary(=pack_e2e) or binary(=exit_code_e2e) or
-        (binary(=telemetry_recording_e2e) and test(=packed_modes_write_to_user_home_even_when_launched_in_another_project))
     # TODO: Reduce this once our changes to aws-sdk-rust are upstreamed
     # Right now it needs to download our repo every time which is very slow
     timeout-minutes: 50
@@ -507,14 +504,10 @@ jobs:
         run: mv target/cargo-timings/cargo-timing.html cargo-timing-test-windows.html
         working-directory: baml_language
 
+      # One nextest run: the CLI binary e2e tests used to run separately only
+      # because their binaries were built separately.
       - name: "Run tests"
-        run: cargo nextest run --all-features --workspace --exclude baml_tests --exclude "sdk_test_*" --exclude baml_bridge -E "not ($WINDOWS_CLI_E2E_FILTER) and not binary(=baml_corpus) and not binary(=type_quiz)"
-        working-directory: baml_language
-        env:
-          BAML_PACK_HOST_PREBUILT: "1"
-
-      - name: "Run CLI binary e2e tests (windows)"
-        run: cargo nextest run --all-features --workspace --exclude baml_tests --exclude "sdk_test_*" --exclude baml_bridge -E "$WINDOWS_CLI_E2E_FILTER"
+        run: cargo nextest run --all-features --workspace --exclude baml_tests --exclude "sdk_test_*" --exclude baml_bridge -E "not binary(=baml_corpus) and not binary(=type_quiz)"
         working-directory: baml_language
         env:
           BAML_PACK_HOST_PREBUILT: "1"

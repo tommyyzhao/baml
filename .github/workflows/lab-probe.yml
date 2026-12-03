@@ -1,4 +1,4 @@
-# Lab only: prints the hardware and free disk of each hosted runner image. Not part of either arm.
+# Lab only: why do sccache writes to the GitHub Actions cache fail on Windows? Not part of either arm.
 name: lab probe
 on:
   push:
@@ -6,24 +6,45 @@ on:
 permissions:
   contents: read
 jobs:
-  probe:
+  sccache:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-22.04, ubuntu-latest, ubuntu-24.04-arm, windows-2025, windows-2022, windows-11-arm, macos-latest, macos-15, macos-15-intel]
+        os: [windows-2025, ubuntu-24.04]
+        sccache: ["0.10.0", "0.12.0"]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - shell: bash
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            for (const k of ['ACTIONS_RESULTS_URL', 'ACTIONS_RUNTIME_TOKEN', 'ACTIONS_CACHE_URL']) core.exportVariable(k, process.env[k] || '');
+            core.exportVariable('ACTIONS_CACHE_SERVICE_V2', 'on');
+            core.exportVariable('SCCACHE_GHA_ENABLED', 'on');
+      - name: install sccache ${{ matrix.sccache }}
+        shell: bash
         run: |
-          echo "cpus=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "$NUMBER_OF_PROCESSORS")"
-          (free -g 2>/dev/null || sysctl -n hw.memsize 2>/dev/null || wmic ComputerSystem get TotalPhysicalMemory 2>/dev/null || true)
-          df -h 2>/dev/null | grep -vE 'tmpfs|loop|udev|devfs|map ' || true
-          (lsblk 2>/dev/null | grep -v loop) || true
-          if [ "$RUNNER_OS" = Linux ]; then
-            mountpoint /mnt || true
-            sudo du -sh /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/lib/google-cloud-sdk /usr/share/miniconda /opt/az /usr/share/dotnet /usr/lib/jvm /usr/local/julia* /opt/microsoft /opt/google /usr/lib/firefox /usr/local/share/chromium /var/lib/docker 2>/dev/null || true
-            s=$(date +%s.%N); sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/lib/google-cloud-sdk /usr/share/miniconda /opt/az; e=$(date +%s.%N)
-            echo "rm seconds: $(echo "$e - $s" | bc)"; df -h / | tail -1
-          fi
-          rustc --version; cargo --version; command -v cargo; echo "CARGO_HOME=${CARGO_HOME:-unset}"; docker --version 2>/dev/null || true
+          v=${{ matrix.sccache }}
+          if [ "$RUNNER_OS" = Windows ]; then t=x86_64-pc-windows-msvc; f=sccache-v$v-$t.tar.gz; else t=x86_64-unknown-linux-musl; f=sccache-v$v-$t.tar.gz; fi
+          curl -sSfL "https://github.com/mozilla/sccache/releases/download/v$v/$f" | tar xz
+          echo "$PWD/sccache-v$v-$t" >> "$GITHUB_PATH"
+      - name: build a small crate twice through sccache
+        shell: bash
+        env:
+          RUSTC_WRAPPER: sccache
+          SCCACHE_LOG: debug
+          SCCACHE_ERROR_LOG: ${{ runner.temp }}/sccache.log
+          SCCACHE_GHA_VERSION: probe-${{ github.run_id }}
+        run: |
+          sccache --version
+          cargo new -q probe && cd probe
+          printf 'serde = { version = "1", features = ["derive"] }\nregex = "1"\n' >> Cargo.toml
+          cargo build -q 2>&1 | tail -3
+          sccache --show-stats | grep -E 'Compile requests|Cache (hits|misses|write errors|errors|timeouts)|Cache location' || true
+          sccache --stop-server >/dev/null 2>&1 || true
+          cargo clean -q && cargo build -q 2>&1 | tail -3
+          sccache --show-stats | grep -E 'Compile requests|Cache (hits|misses|write errors|errors)' || true
+      - name: sccache error log
+        if: always()
+        shell: bash
+        run: grep -iE 'error|fail|warn|status|429|403|ghac' "${{ runner.temp }}/sccache.log" | sort | uniq -c | sort -rn | head -40 || true

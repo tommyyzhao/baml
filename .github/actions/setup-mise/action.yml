@@ -111,4 +111,7 @@ runs:
       shell: bash
       run: |
         df -h / | tail -1
+        # Hosted runners lack the owners' disk: full debug info on the Linux test builds fills ~110 GB.
+        echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
+        echo "CARGO_PROFILE_TEST_DEBUG=line-tables-only" >> "$GITHUB_ENV"
         sudo nohup sh -c 'rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/lib/google-cloud-sdk /usr/share/miniconda /opt/az /usr/local/julia*; docker image prune -af' >/dev/null 2>&1 &

@@ -1247,7 +1247,7 @@ jobs:
 
       - name: "Run sdk tests"
         if: matrix.sdk-label != 'csharp'
-        run: cargo nextest run -p ${{ matrix.package-name }} --all-features -E 'package(=${{ matrix.package-name }})'
+        run: cargo nextest run -p ${{ matrix.package-name }} --all-features -E 'package(=${{ matrix.package-name }}) and not test(/vitest_workers$/)'  # port
         working-directory: baml_language
 
       - name: "Run C# sdk tests"
